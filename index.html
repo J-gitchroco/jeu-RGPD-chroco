@@ -5,331 +5,175 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Data Swipe Express — Chronopost</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: Arial, Helvetica, sans-serif;
-      -webkit-tap-highlight-color: transparent;
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; }
+    body { background-color: #E6E7EB; color: #414042; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; overflow-x: hidden; }
+    .app-shell { width: 100%; max-width: 440px; background-color: #FFFFFF; border-radius: 18px; box-shadow: 0 12px 32px rgba(0, 96, 162, 0.14); border: 1px solid #CAC4BE; overflow: hidden; display: flex; flex-direction: column; }
+    .app-header { background: linear-gradient(135deg, #0060A2 0%, #009ADF 100%); color: #FFFFFF; padding: 20px 22px 18px 22px; text-align: center; }
+    .badge-week { display: inline-block; background-color: rgba(255, 255, 255, 0.18); color: #FFFFFF; font-size: 11px; font-weight: bold; letter-spacing: 0.8px; text-transform: uppercase; padding: 4px 12px; border-radius: 20px; margin-bottom: 8px; }
+    .app-header h1 { font-size: 22px; font-weight: bold; margin-bottom: 4px; }
+    .app-header p { font-size: 13px; color: #C9EDFF; }
+    .progress-track { width: 100%; height: 6px; background-color: #E6E7EB; }
+    .progress-fill { height: 100%; width: 12.5%; background-color: #009ADF; transition: width 0.35s ease; }
+    .stage { padding: 20px 22px 24px 22px; position: relative; }
+    .hud { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; font-size: 13px; font-weight: bold; color: #808285; }
+    .hud-score { background-color: #E6E7EB; color: #0060A2; padding: 4px 12px; border-radius: 14px; }
+    .card-deck { position: relative; width: 100%; min-height: 250px; }
+    .swipe-card { width: 100%; min-height: 250px; background-color: #C9EDFF; border: 2px solid #009ADF; border-radius: 16px; padding: 24px 20px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 8px 20px rgba(0, 96, 162, 0.12); cursor: grab; user-select: none; touch-action: pan-y; position: relative; }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .card-tag { background-color: #0060A2; color: #FFFFFF; font-size: 11px; font-weight: bold; text-transform: uppercase; padding: 5px 10px; border-radius: 6px; }
+    .card-num { font-size: 12px; font-weight: bold; color: #0060A2; }
+    .card-text { font-size: 17px; font-weight: bold; line-height: 1.45; color: #414042; margin: auto 0; }
+    .card-footer-hint { margin-top: 16px; font-size: 11px; color: #808285; text-align: center; }
+    .stamp { position: absolute; top: 18px; padding: 6px 14px; border-radius: 8px; font-size: 16px; font-weight: bold; text-transform: uppercase; opacity: 0; pointer-events: none; }
+    .stamp-block { right: 18px; background-color: #414042; color: #FFFFFF; border: 2px solid #FFFFFF; transform: rotate(10deg); }
+    .stamp-allow { left: 18px; background-color: #0060A2; color: #FFFFFF; border: 2px solid #FFFFFF; transform: rotate(-10deg); }
+    .action-bar { display: flex; gap: 12px; margin-top: 18px; }
+    .btn-action { flex: 1; padding: 15px 12px; border: none; border-radius: 12px; font-size: 15px; font-weight: bold; cursor: pointer; color: #FFFFFF; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); }
+    .btn-block { background-color: #414042; }
+    .btn-allow { background-color: #0060A2; }
+    .feedback-panel { display: none; margin-top: 16px; padding: 16px 18px; border-radius: 12px; background-color: #E6E7EB; border-left: 6px solid #0060A2; }
+    .feedback-panel.is-correct { background-color: #F2FAFF; border-left-color: #009ADF; }
+    .feedback-panel.is-wrong { background-color: #F4F4F5; border-left-color: #414042; }
+    .feedback-header { font-size: 15px; font-weight: bold; margin-bottom: 6px; color: #0060A2; }
+    .feedback-panel.is-wrong .feedback-header { color: #414042; }
+    .feedback-body { font-size: 13.5px; line-height: 1.45; color: #414042; margin-bottom: 14px; }
+    .btn-next { width: 100%; padding: 13px; background-color: #009ADF; color: #FFFFFF; border: none; border-radius: 10px; font-size: 14px; font-weight: bold; cursor: pointer; }
+    .summary-screen { display: none; padding: 28px 22px; text-align: center; }
+    .score-badge { width: 104px; height: 104px; border-radius: 50%; background-color: #0060A2; color: #FFFFFF; border: 5px solid #C9EDFF; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto 18px auto; }
+    .score-val { font-size: 32px; font-weight: bold; line-height: 1; }
+    .score-max { font-size: 12px; color: #C9EDFF; margin-top: 4px; }
+    .summary-title { font-size: 20px; font-weight: bold; color: #0060A2; margin-bottom: 10px; }
+    .summary-desc { font-size: 14px; line-height: 1.5; color: #414042; margin-bottom: 20px; }
+    .tips-box { background-color: #E6E7EB; border-radius: 12px; padding: 14px 16px; text-align: left; font-size: 13px; line-height: 1.5; margin-bottom: 20px; }
+    .tips-box strong { color: #0060A2; }
+    .btn-replay { width: 100%; padding: 14px; background-color: #0060A2; color: #FFFFFF; border: none; border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer; }
+    .footer-note { text-align: center; font-size: 11px; color: #A0A0A0; padding: 0 16px 14px 16px; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="app-header">
+      <div class="badge-week">Semaine de la protection des données</div>
+      <h1>Data Swipe Express</h1>
+      <p>Glisse à droite pour valider, à gauche pour bloquer</p>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="stage" id="gameStage">
+      <div class="hud">
+        <span id="stepLabel">Carte 1 sur 8</span>
+        <span class="hud-score" id="scoreLabel">Score : 0</span>
+      </div>
+      <div class="card-deck">
+        <div class="swipe-card" id="swipeCard">
+          <div class="stamp stamp-allow" id="stampAllow">Je valide</div>
+          <div class="stamp stamp-block" id="stampBlock">Je bloque</div>
+          <div class="card-top">
+            <span class="card-tag" id="cardCategory">Catégorie</span>
+            <span class="card-num" id="cardIndex">#1</span>
+          </div>
+          <div class="card-text" id="cardQuestion">Chargement...</div>
+          <div class="card-footer-hint">&larr; Glisser à gauche ou à droite &rarr;</div>
+        </div>
+      </div>
+      <div class="action-bar" id="actionBar">
+        <button type="button" class="btn-action btn-block" id="btnBlock">&#10006; Je bloque</button>
+        <button type="button" class="btn-action btn-allow" id="btnAllow">&#10004; Je valide</button>
+      </div>
+      <div class="feedback-panel" id="feedbackPanel">
+        <div class="feedback-header" id="feedbackHeader">Résultat</div>
+        <div class="feedback-body" id="feedbackBody">Explication</div>
+        <button type="button" class="btn-next" id="btnNext">Carte suivante &rarr;</button>
+      </div>
+    </div>
+    <div class="summary-screen" id="summaryScreen">
+      <div class="score-badge">
+        <span class="score-val" id="finalScoreVal">0</span>
+        <span class="score-max">sur 8</span>
+      </div>
+      <div class="summary-title" id="summaryTitle">Mission accomplie !</div>
+      <div class="summary-desc" id="summaryDesc"></div>
+      <div class="tips-box">
+        <strong>Les 3 réflexes Express à garder :</strong><br>
+        &bull; Verrouille ton poste (<strong>Windows + L</strong>) à chaque pause.<br>
+        &bull; Zéro donnée client sur WhatsApp perso ou dans une IA publique.<br>
+        &bull; Supprime régulièrement tes vieux exports de téléchargements.
+      </div>
+      <button type="button" class="btn-replay" id="btnReplay">Rejouer le défi</button>
+    </div>
+    <div class="footer-note">Outil interne de sensibilisation — Aucune donnée personnelle collectée</div>
+  </div>
+  <script>
+    const deck = [
+      { category: "Terrain & Messagerie", question: "Un collègue te demande par SMS le numéro de téléphone personnel d'un chauffeur pour gagner du temps sur une livraison. Tu lui envoies ?", valid: false, explanation: "À bloquer : on ne diffuse jamais les coordonnées personnelles d'un collaborateur ou d'un chauffeur par SMS sans autorisation. Passe par les outils métiers officiels." },
+      { category: "Partage de fichiers", question: "Pour transmettre un fichier Excel contenant 5 000 adresses de destinataires à un partenaire habilité, tu utilises un lien sécurisé avec accès restreint et date d'expiration.", valid: true, explanation: "Bon réflexe ! Limiter l'accès aux seules personnes autorisées avec une date d'expiration automatique évite qu'un fichier sensible ne reste exposé." },
+      { category: "Outils d'IA publique", question: "Tu copies-colles un e-mail client (avec son nom, son adresse et son numéro de suivi) dans une IA grand public pour reformuler ta réponse.", valid: false, explanation: "À bloquer : il ne faut jamais saisir de données personnelles clients ou internes dans un outil d'IA grand public non validé par Chronopost." },
+      { category: "Poste de travail", question: "Tu vas prendre un café en agence ou au siège : tu verrouilles systématiquement ton écran (Windows + L), même si tu ne pars que 2 minutes.", valid: true, explanation: "Indispensable ! 2 minutes suffisent pour consulter un écran resté ouvert. Verrouiller sa session est le réflexe numéro 1." },
+      { category: "Preuve de livraison", question: "Un colis est abîmé : tu prends l'étiquette (nom, adresse, téléphone du client) en photo avec ton téléphone perso pour l'envoyer sur un groupe WhatsApp.", valid: false, explanation: "Interdit : les données clients ne doivent jamais être stockées sur un téléphone personnel ni transiter sur des messageries grand public." },
+      { category: "Tri & Conservation", question: "Tu fais le ménage dans ton dossier Téléchargements et tu supprimes les vieux exports CSV de tournées datant de plus de 2 ans.", valid: true, explanation: "Bravo ! Une donnée personnelle ne se conserve pas indéfiniment. Purger les exports obsolètes réduit les risques et l'empreinte numérique." },
+      { category: "Relation Client", question: "Un destinataire appelle et demande l'adresse exacte du voisin chez qui son colis a été déposé. Tu lui communiques l'adresse complète du voisin.", valid: false, explanation: "Prudence : on ne divulgue pas les données personnelles d'un tiers sans vérification ni cadre prévu. Réfère-toi à la procédure officielle du service client." },
+      { category: "Mots de passe", question: "Tu utilises un gestionnaire de mots de passe sécurisé pour avoir un mot de passe unique et complexe sur chaque application professionnelle.", valid: true, explanation: "Exact ! Un mot de passe unique par service protège l'ensemble du réseau Chronopost en cas de fuite externe." }
+    ];
+    let currentIdx = 0, score = 0, isLocked = false;
+    const card = document.getElementById("swipeCard"), stampAllow = document.getElementById("stampAllow"), stampBlock = document.getElementById("stampBlock"), cardCategory = document.getElementById("cardCategory"), cardIndex = document.getElementById("cardIndex"), cardQuestion = document.getElementById("cardQuestion"), stepLabel = document.getElementById("stepLabel"), scoreLabel = document.getElementById("scoreLabel"), progressFill = document.getElementById("progressFill"), actionBar = document.getElementById("actionBar"), feedbackPanel = document.getElementById("feedbackPanel"), feedbackHeader = document.getElementById("feedbackHeader"), feedbackBody = document.getElementById("feedbackBody"), gameStage = document.getElementById("gameStage"), summaryScreen = document.getElementById("summaryScreen");
+    function renderCard() {
+      isLocked = false;
+      const item = deck[currentIdx];
+      card.style.transition = "none"; card.style.transform = "translateX(0px) rotate(0deg)"; card.style.opacity = "1";
+      stampAllow.style.opacity = 0; stampBlock.style.opacity = 0;
+      cardCategory.textContent = item.category; cardIndex.textContent = "#" + (currentIdx + 1); cardQuestion.textContent = item.question;
+      stepLabel.textContent = "Carte " + (currentIdx + 1) + " sur " + deck.length;
+      progressFill.style.width = (((currentIdx + 1) / deck.length) * 100) + "%";
+      actionBar.style.display = "flex"; feedbackPanel.style.display = "none";
     }
-
-    body {
-      background-color: #E6E7EB;
-      color: #414042;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      overflow-x: hidden;
+    function evaluateChoice(userValidated) {
+      if (isLocked) return;
+      isLocked = true;
+      const item = deck[currentIdx], isRight = (userValidated === item.valid);
+      card.style.transition = "transform 0.32s ease, opacity 0.32s ease";
+      card.style.transform = `translateX(${userValidated ? 260 : -260}px) rotate(${userValidated ? 14 : -14}deg)`;
+      card.style.opacity = "0";
+      if (isRight) {
+        score++; scoreLabel.textContent = "Score : " + score;
+        feedbackPanel.className = "feedback-panel is-correct"; feedbackHeader.textContent = "Bien vu ! Bon réflexe.";
+      } else {
+        feedbackPanel.className = "feedback-panel is-wrong"; feedbackHeader.textContent = "Oups ! Mauvais réflexe.";
+      }
+      feedbackBody.textContent = item.explanation;
+      setTimeout(() => { actionBar.style.display = "none"; feedbackPanel.style.display = "block"; }, 220);
     }
-
-    .app-shell {
-      width: 100%;
-      max-width: 440px;
-      background-color: #FFFFFF;
-      border-radius: 18px;
-      box-shadow: 0 12px 32px rgba(0, 96, 162, 0.14);
-      border: 1px solid #CAC4BE;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
+    function goNext() { currentIdx++; if (currentIdx < deck.length) renderCard(); else showResults(); }
+    function showResults() {
+      gameStage.style.display = "none"; summaryScreen.style.display = "block";
+      document.getElementById("finalScoreVal").textContent = score;
+      const titleEl = document.getElementById("summaryTitle"), descEl = document.getElementById("summaryDesc");
+      if (score >= 7) { titleEl.textContent = "Expert Protection des Données !"; descEl.textContent = "Félicitations ! Tu maîtrises parfaitement les bons réflexes pour protéger les données de nos clients et collaborateurs."; }
+      else if (score >= 5) { titleEl.textContent = "Bon score, vigilance active !"; descEl.textContent = "Tu as déjà de solides réflexes. Garde en tête les quelques pièges du quotidien pour atteindre le sans-faute."; }
+      else { titleEl.textContent = "Piqûre de rappel réussie !"; descEl.textContent = "La protection des données est l'affaire de tous chez Chronopost. Rejoue pour ancrer les bons réflexes !"; }
     }
-
-    /* En-tête Chronopost */
-    .app-header {
-      background: linear-gradient(135deg, #0060A2 0%, #009ADF 100%);
-      color: #FFFFFF;
-      padding: 20px 22px 18px 22px;
-      text-align: center;
-      position: relative;
+    let startX = 0, currentX = 0, isDragging = false;
+    card.addEventListener("pointerdown", (e) => { if (isLocked) return; isDragging = true; startX = e.clientX; currentX = 0; card.setPointerCapture(e.pointerId); });
+    card.addEventListener("pointermove", (e) => {
+      if (!isDragging || isLocked) return;
+      currentX = e.clientX - startX;
+      card.style.transform = `translateX(${currentX}px) rotate(${currentX * 0.05}deg)`;
+      const ratio = Math.min(Math.abs(currentX) / 90, 1);
+      if (currentX > 0) { stampAllow.style.opacity = ratio; stampBlock.style.opacity = 0; }
+      else { stampBlock.style.opacity = ratio; stampAllow.style.opacity = 0; }
+    });
+    function endDrag(e) {
+      if (!isDragging) return;
+      isDragging = false;
+      if (card.hasPointerCapture(e.pointerId)) card.releasePointerCapture(e.pointerId);
+      if (currentX > 85) evaluateChoice(true);
+      else if (currentX < -85) evaluateChoice(false);
+      else { card.style.transition = "transform 0.25s ease"; card.style.transform = "translateX(0px) rotate(0deg)"; stampAllow.style.opacity = 0; stampBlock.style.opacity = 0; }
     }
-
-    .badge-week {
-      display: inline-block;
-      background-color: rgba(255, 255, 255, 0.18);
-      color: #FFFFFF;
-      font-size: 11px;
-      font-weight: bold;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-      padding: 4px 12px;
-      border-radius: 20px;
-      margin-bottom: 8px;
-    }
-
-    .app-header h1 {
-      font-size: 22px;
-      font-weight: bold;
-      letter-spacing: -0.2px;
-      margin-bottom: 4px;
-    }
-
-    .app-header p {
-      font-size: 13px;
-      color: #C9EDFF;
-    }
-
-    /* Barre de progression */
-    .progress-track {
-      width: 100%;
-      height: 6px;
-      background-color: #E6E7EB;
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 12.5%;
-      background-color: #009ADF;
-      transition: width 0.35s ease;
-    }
-
-    /* Zone principale */
-    .stage {
-      padding: 20px 22px 24px 22px;
-      position: relative;
-    }
-
-    .hud {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-      font-size: 13px;
-      font-weight: bold;
-      color: #808285;
-    }
-
-    .hud-score {
-      background-color: #E6E7EB;
-      color: #0060A2;
-      padding: 4px 12px;
-      border-radius: 14px;
-    }
-
-    /* Pile de cartes */
-    .card-deck {
-      position: relative;
-      width: 100%;
-      min-height: 250px;
-      perspective: 1000px;
-    }
-
-    .swipe-card {
-      width: 100%;
-      min-height: 250px;
-      background-color: #C9EDFF;
-      border: 2px solid #009ADF;
-      border-radius: 16px;
-      padding: 24px 20px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      box-shadow: 0 8px 20px rgba(0, 96, 162, 0.12);
-      cursor: grab;
-      user-select: none;
-      touch-action: pan-y;
-      position: relative;
-      transition: transform 0.25s ease, opacity 0.25s ease;
-    }
-
-    .swipe-card:active {
-      cursor: grabbing;
-    }
-
-    .swipe-card.dragging {
-      transition: none;
-    }
-
-    .card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-
-    .card-tag {
-      background-color: #0060A2;
-      color: #FFFFFF;
-      font-size: 11px;
-      font-weight: bold;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      padding: 5px 10px;
-      border-radius: 6px;
-    }
-
-    .card-num {
-      font-size: 12px;
-      font-weight: bold;
-      color: #0060A2;
-    }
-
-    .card-text {
-      font-size: 17px;
-      font-weight: bold;
-      line-height: 1.45;
-      color: #414042;
-      margin: auto 0;
-    }
-
-    .card-footer-hint {
-      margin-top: 16px;
-      font-size: 11px;
-      color: #808285;
-      text-align: center;
-    }
-
-    /* Tampons visuels pendant le glissement */
-    .stamp {
-      position: absolute;
-      top: 18px;
-      padding: 6px 14px;
-      border-radius: 8px;
-      font-size: 16px;
-      font-weight: bold;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      opacity: 0;
-      pointer-events: none;
-      transform: scale(0.9);
-      transition: opacity 0.1s ease;
-    }
-
-    .stamp-block {
-      right: 18px;
-      background-color: #414042;
-      color: #FFFFFF;
-      border: 2px solid #FFFFFF;
-      transform: rotate(10deg);
-    }
-
-    .stamp-allow {
-      left: 18px;
-      background-color: #0060A2;
-      color: #FFFFFF;
-      border: 2px solid #FFFFFF;
-      transform: rotate(-10deg);
-    }
-
-    /* Boutons d'action */
-    .action-bar {
-      display: flex;
-      gap: 12px;
-      margin-top: 18px;
-    }
-
-    .btn-action {
-      flex: 1;
-      padding: 15px 12px;
-      border: none;
-      border-radius: 12px;
-      font-size: 15px;
-      font-weight: bold;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      color: #FFFFFF;
-      transition: transform 0.12s ease, background-color 0.2s ease;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-    }
-
-    .btn-action:hover {
-      transform: translateY(-2px);
-    }
-
-    .btn-action:active {
-      transform: scale(0.97);
-    }
-
-    .btn-block {
-      background-color: #414042;
-    }
-
-    .btn-block:hover {
-      background-color: #2d2c2e;
-    }
-
-    .btn-allow {
-      background-color: #0060A2;
-    }
-
-    .btn-allow:hover {
-      background-color: #004c80;
-    }
-
-    /* Panneau de feedback pédagogique */
-    .feedback-panel {
-      display: none;
-      margin-top: 16px;
-      padding: 16px 18px;
-      border-radius: 12px;
-      background-color: #E6E7EB;
-      border-left: 6px solid #0060A2;
-      animation: fadeUp 0.25s ease;
-    }
-
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .feedback-panel.is-correct {
-      background-color: #F2FAFF;
-      border-left-color: #009ADF;
-    }
-
-    .feedback-panel.is-wrong {
-      background-color: #F4F4F5;
-      border-left-color: #414042;
-    }
-
-    .feedback-header {
-      font-size: 15px;
-      font-weight: bold;
-      margin-bottom: 6px;
-      color: #0060A2;
-    }
-
-    .feedback-panel.is-wrong .feedback-header {
-      color: #414042;
-    }
-
-    .feedback-body {
-      font-size: 13.5px;
-      line-height: 1.45;
-      color: #414042;
-      margin-bottom: 14px;
-    }
-
-    .btn-next {
-      width: 100%;
-      padding: 13px;
-      background-color: #009ADF;
-      color: #FFFFFF;
-      border: none;
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: bold;
-      cursor: pointer;
-      transition: background-color 0.2s ease;
-    }
-
-    .btn-next:hover {
-      background-color: #0060A2;
-    }
-
-    /* Écran final */
-    .summary-screen {
-      display: none;
-      padding: 28px 22px;
-      text-align: center;
-      animation: fadeUp 0.3s ease;
-    }
-
-    .score-badge {
-      width: 104px;
-      height:
+    card.addEventListener("pointerup", endDrag); card.addEventListener("pointercancel", endDrag);
+    document.getElementById("btnBlock").addEventListener("click", () => evaluateChoice(false));
+    document.getElementById("btnAllow").addEventListener("click", () => evaluateChoice(true));
+    document.getElementById("btnNext").addEventListener("click", goNext);
+    document.getElementById("btnReplay").addEventListener("click", () => { currentIdx = 0; score = 0; scoreLabel.textContent = "Score : 0"; summaryScreen.style.display = "none"; gameStage.style.display = "block"; renderCard(); });
+    renderCard();
+  </script>
+</body>
+</html>
