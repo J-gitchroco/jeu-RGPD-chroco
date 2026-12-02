@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Data Swipe Express — Chronopost</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #E6E7EB;
+      color: #414042;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      background-color: #FFFFFF;
+      border-radius: 18px;
+      box-shadow: 0 12px 32px rgba(0, 96, 162, 0.14);
+      border: 1px solid #CAC4BE;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* En-tête Chronopost */
+    .app-header {
+      background: linear-gradient(135deg, #0060A2 0%, #009ADF 100%);
+      color: #FFFFFF;
+      padding: 20px 22px 18px 22px;
+      text-align: center;
+      position: relative;
+    }
+
+    .badge-week {
+      display: inline-block;
+      background-color: rgba(255, 255, 255, 0.18);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 8px;
+    }
+
+    .app-header h1 {
+      font-size: 22px;
+      font-weight: bold;
+      letter-spacing: -0.2px;
+      margin-bottom: 4px;
+    }
+
+    .app-header p {
+      font-size: 13px;
+      color: #C9EDFF;
+    }
+
+    /* Barre de progression */
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background-color: #E6E7EB;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 12.5%;
+      background-color: #009ADF;
+      transition: width 0.35s ease;
+    }
+
+    /* Zone principale */
+    .stage {
+      padding: 20px 22px 24px 22px;
+      position: relative;
+    }
+
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      font-size: 13px;
+      font-weight: bold;
+      color: #808285;
+    }
+
+    .hud-score {
+      background-color: #E6E7EB;
+      color: #0060A2;
+      padding: 4px 12px;
+      border-radius: 14px;
+    }
+
+    /* Pile de cartes */
+    .card-deck {
+      position: relative;
+      width: 100%;
+      min-height: 250px;
+      perspective: 1000px;
+    }
+
+    .swipe-card {
+      width: 100%;
+      min-height: 250px;
+      background-color: #C9EDFF;
+      border: 2px solid #009ADF;
+      border-radius: 16px;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 8px 20px rgba(0, 96, 162, 0.12);
+      cursor: grab;
+      user-select: none;
+      touch-action: pan-y;
+      position: relative;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .swipe-card:active {
+      cursor: grabbing;
+    }
+
+    .swipe-card.dragging {
+      transition: none;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .card-tag {
+      background-color: #0060A2;
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 5px 10px;
+      border-radius: 6px;
+    }
+
+    .card-num {
+      font-size: 12px;
+      font-weight: bold;
+      color: #0060A2;
+    }
+
+    .card-text {
+      font-size: 17px;
+      font-weight: bold;
+      line-height: 1.45;
+      color: #414042;
+      margin: auto 0;
+    }
+
+    .card-footer-hint {
+      margin-top: 16px;
+      font-size: 11px;
+      color: #808285;
+      text-align: center;
+    }
+
+    /* Tampons visuels pendant le glissement */
+    .stamp {
+      position: absolute;
+      top: 18px;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.9);
+      transition: opacity 0.1s ease;
+    }
+
+    .stamp-block {
+      right: 18px;
+      background-color: #414042;
+      color: #FFFFFF;
+      border: 2px solid #FFFFFF;
+      transform: rotate(10deg);
+    }
+
+    .stamp-allow {
+      left: 18px;
+      background-color: #0060A2;
+      color: #FFFFFF;
+      border: 2px solid #FFFFFF;
+      transform: rotate(-10deg);
+    }
+
+    /* Boutons d'action */
+    .action-bar {
+      display: flex;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .btn-action {
+      flex: 1;
+      padding: 15px 12px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: #FFFFFF;
+      transition: transform 0.12s ease, background-color 0.2s ease;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .btn-action:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-action:active {
+      transform: scale(0.97);
+    }
+
+    .btn-block {
+      background-color: #414042;
+    }
+
+    .btn-block:hover {
+      background-color: #2d2c2e;
+    }
+
+    .btn-allow {
+      background-color: #0060A2;
+    }
+
+    .btn-allow:hover {
+      background-color: #004c80;
+    }
+
+    /* Panneau de feedback pédagogique */
+    .feedback-panel {
+      display: none;
+      margin-top: 16px;
+      padding: 16px 18px;
+      border-radius: 12px;
+      background-color: #E6E7EB;
+      border-left: 6px solid #0060A2;
+      animation: fadeUp 0.25s ease;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .feedback-panel.is-correct {
+      background-color: #F2FAFF;
+      border-left-color: #009ADF;
+    }
+
+    .feedback-panel.is-wrong {
+      background-color: #F4F4F5;
+      border-left-color: #414042;
+    }
+
+    .feedback-header {
+      font-size: 15px;
+      font-weight: bold;
+      margin-bottom: 6px;
+      color: #0060A2;
+    }
+
+    .feedback-panel.is-wrong .feedback-header {
+      color: #414042;
+    }
+
+    .feedback-body {
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #414042;
+      margin-bottom: 14px;
+    }
+
+    .btn-next {
+      width: 100%;
+      padding: 13px;
+      background-color: #009ADF;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+
+    .btn-next:hover {
+      background-color: #0060A2;
+    }
+
+    /* Écran final */
+    .summary-screen {
+      display: none;
+      padding: 28px 22px;
+      text-align: center;
+      animation: fadeUp 0.3s ease;
+    }
+
+    .score-badge {
+      width: 104px;
+      height:
